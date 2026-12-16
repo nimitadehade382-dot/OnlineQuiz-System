@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Programming Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .app {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+    width: 100%;
+    max-width: 640px;
+    padding: 28px;
+  }
+  h1 {
+    text-align: center;
+    color: #203a43;
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 22px;
+  }
+
+  /* ---------- Language picker ---------- */
+  .lang-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .lang-btn {
+    border: 2px solid #e0e0e0;
+    background: #fafafa;
+    border-radius: 12px;
+    padding: 18px 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #333;
+    transition: all 0.2s;
+  }
+  .lang-btn:hover {
+    border-color: #667eea;
+    background: #f0f3ff;
+    transform: translateY(-2px);
+  }
+  .lang-btn .emoji { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+
+  /* ---------- Quiz ---------- */
+  .hidden { display: none; }
+
+  .quiz-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: #666;
+    font-weight: 600;
+  }
+  .progress {
+    height: 8px;
+    background: #e6e9ff;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    transition: width 0.3s;
+  }
+  .question {
+    font-size: 1.1rem;
+    color: #203a43;
+    font-weight: 600;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .options { list-style: none; }
+  .options li {
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: #333;
+    transition: all 0.15s;
+  }
+  .options li:hover {
+    border-color: #667eea;
+    background: #f5f6ff;
+  }
+  .options li.selected {
+    border-color: #667eea;
+    background: #e6e9ff;
+    font-weight: 600;
+  }
+  .options li.correct {
+    border-color: #2ecc71;
+    background: #e8f8f0;
+  }
+  .options li.wrong {
+    border-color: #e74c3c;
+    background: #fdecea;
+  }
+  .options li.disabled { cursor: default; }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: #667eea; color: #fff; }
+  .btn-primary:hover { background: #5568d3; }
+  .btn-primary:disabled { background: #b8b8d0; cursor: not-allowed; }
+  .btn-secondary { background: #e0e0e0; color: #333; }
+  .btn-secondary:hover { background: #ccc; }
+
+  /* ---------- Result ---------- */
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    background: conic-gradient(#667eea 0%, #e6e9ff 0%);
+    position: relative;
+  }
+  .score-circle::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    background: #fff;
+    border-radius: 50%;
+  }
+  .score-circle .score-inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    color: #203a43;
+  }
+  .score-circle .pct { font-size: 2rem; }
+  .score-circle .label { font-size: 0.75rem; color: #888; }
+
+  .result-title {
+    text-align: center;
+    font-size: 1.3rem;
+    color: #203a43;
+    margin-bottom: 6px;
+  }
+  .result-msg {
+    text-align: center;
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+  }
+
+  .review-list {
+    list-style: none;
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 18px;
+  }
+  .review-list li {
+    border-left: 4px solid #ccc;
+    background: #fafafa;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: #333;
+  }
+  .review-list li.ok { border-left-color: #2ecc71; }
+  .review-list li.bad { border-left-color: #e74c3c; }
+  .review-list li strong { display: block; margin-bottom: 4px; color: #203a43; }
+  .review-list li .ans { color: #2ecc71; font-weight: 600; }
+  .review-list li .your { color: #e74c3c; font-weight: 600; }
+
+  .history {
+    margin-top: 18px;
+    border-top: 1px solid #eee;
+    padding-top: 14px;
+  }
+  .history h3 {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .history ul { list-style: none; }
+  .history li {
+    font-size: 0.8rem;
+    color: #555;
+    padding: 4px 0;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <h1>🧠 Programming Quiz</h1>
+    <p class="subtitle">Test your knowledge — pick a language to begin</p>
+
+    <!-- ===== Language picker ===== -->
+    <div id="langPicker">
+      <div class="lang-grid">
+        <button class="lang-btn" data-lang="python">
+          <span class="emoji">🐍</span>Python
+        </button>
+        <button class="lang-btn" data-lang="javascript">
+          <span class="emoji">🟨</span>JavaScript
+        </button>
+        <button class="lang-btn" data-lang="cpp">
+          <span class="emoji">⚙️</span>C++
+        </button>
+      </div>
+      <div class="history" id="historyBox"></div>
+    </div>
+
+    <!-- ===== Quiz screen ===== -->
+    <div id="quizScreen" class="hidden">
+      <div class="quiz-top">
+        <span id="qCounter">Question 1 of 10</span>
+        <span id="qLang"></span>
+      </div>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <p class="question" id="questionText"></p>
+      <ul class="options" id="optionsList"></ul>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="quitBtn">Quit</button>
+        <button class="btn btn-primary" id="nextBtn" disabled>Next</button>
+      </div>
+    </div>
+
+    <!-- ===== Result screen ===== -->
+    <div id="resultScreen" class="hidden">
+      <div class="score-circle">
+        <div class="score-inner">
+          <div class="pct" id="scorePct">0%</div>
+          <div class="label" id="scoreLabel">0 / 10</div>
+        </div>
+      </div>
+      <h2 class="result-title" id="resultTitle"></h2>
+      <p class="result-msg" id="resultMsg"></p>
+      <ul class="review-list" id="reviewList"></ul>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="backBtn">Change Language</button>
+        <button class="btn btn-primary" id="retryBtn">Retry</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* ============================================================
+     QUESTION BANK
+  ============================================================ */
+  const QUESTION_BANK = {
+    python: [
+      { q: "Which keyword defines a function in Python?",
+        options: ["func", "def", "function", "lambda"], answer: 1 },
+      { q: "What is the output of `print(2 ** 3)`?",
+        options: ["6", "8", "9", "16"], answer: 1 },
+      { q: "Which data type is immutable?",
+        options: ["list", "dict", "set", "tuple"], answer: 3 },
+      { q: "How do you start a single-line comment?",
+        options: ["//", "#", "/*", "--"], answer: 1 },
+      { q: "Which method adds an item to the end of a list?",
+        options: ["append()", "add()", "insert()", "push()"], answer: 0 },
+      { q: "What does `len('hello')` return?",
+        options: ["4", "5", "6", "Error"], answer: 1 },
+      { q: "Which of these is a Python boolean?",
+        options: ["true", "True", "TRUE", "1"], answer: 1 },
+      { q: "What is the result of `10 // 3`?",
+        options: ["3.33", "3", "4", "1"], answer: 1 },
+      { q: "Which keyword handles exceptions?",
+        options: ["catch", "except", "rescue", "error"], answer: 1 },
+      { q: "How do you create a dictionary?",
+        options: ["[]", "()", "{}", "<>"], answer: 2 }
+    ],
+    javascript: [
+      { q: "Which keyword declares a block-scoped variable?",
+        options: ["var", "let", "define", "const only"], answer: 1 },
+      { q: "What does `typeof null` return?",
+        options: ["'null'", "'undefined'", "'object'", "'boolean'"], answer: 2 },
+      { q: "Which operator compares both value and type?",
+        options: ["==", "===", "=", "!="], answer: 1 },
+      { q: "What is the result of `2 + '2'`?",
+        options: ["4", "'22'", "NaN", "Error"], answer: 1 },
+      { q: "Which method adds an element to the end of an array?",
+        options: ["push()", "pop()", "shift()", "unshift()"], answer: 0 },
+      { q: "What does `console.log(typeof [])` print?",
+        options: ["'array'", "'object'", "'list'", "'undefined'"], answer: 1 },
+      { q: "Which keyword is used for asynchronous functions?",
+        options: ["async", "await", "promise", "defer"], answer: 0 },
+      { q: "What is `NaN === NaN`?",
+        options: ["true", "false", "undefined", "Error"], answer: 1 },
+      { q: "Which method converts a JSON string to an object?",
+        options: ["JSON.stringify()", "JSON.parse()", "JSON.toObject()", "eval()"], answer: 1 },
+      { q: "What does `0 == false` evaluate to?",
+        options: ["true", "false", "undefined", "NaN"], answer: 0 }
+    ],
+    cpp: [
+      { q: "Which header is needed for `cout`?",
+        options: ["<stdio.h>", "<iostream>", "<conio.h>", "<stdlib.h>"], answer: 1 },
+      { q: "Which keyword allocates dynamic memory?",
+        options: ["malloc", "new", "alloc", "create"], answer: 1 },
+      { q: "What is the default access specifier in a class?",
+        options: ["public", "private", "protected", "friend"], answer: 1 },
+      { q: "Which operator is used for scope resolution?",
+        options: [".", "->", "::", ":"], answer: 2 },
+      { q: "What does `sizeof(int)` typically return?",
+        options: ["2", "4", "8", "Depends on compiler"], answer: 3 },
+      { q: "Which is NOT a C++ loop?",
+        options: ["for", "while", "do-while", "repeat-until"], answer: 3 },
+      { q: "Which keyword prevents a function from being overridden?",
+        options: ["static", "final", "const", "virtual"], answer: 1 },
+      { q: "What is the correct way to declare a reference?",
+        options: ["int *r = a;", "int &r = a;", "int r = &a;", "ref int r = a;"], answer: 1 },
+      { q: "Which STL container stores unique sorted elements?",
+        options: ["vector", "list", "set", "queue"], answer: 2 },
+      { q: "What does `delete` do?",
+        options: ["Frees heap memory", "Deletes a file", "Removes a variable", "Clears a vector"], answer: 0 }
+    ]
+  };
+
+  const LANG_LABELS = {
+    python: "🐍 Python",
+    javascript: "🟨 JavaScript",
+    cpp: "⚙️ C++"
+  };
+
+  const QUIZ_SIZE = 10;
+
+  /* ============================================================
+     STATE
+  ============================================================ */
+  let currentLang = null;
+  let questions = [];
+  let currentIndex = 0;
+  let selectedOption = null;
+  let answers = []; // user's chosen index per question
+
+  /* ============================================================
+     DOM
+  ============================================================ */
+  const langPicker = document.getElementById("langPicker");
+  const quizScreen = document.getElementById("quizScreen");
+  const resultScreen = document.getElementById("resultScreen");
+  const qCounter = document.getElementById("qCounter");
+  const qLang = document.getElementById("qLang");
+  const progressBar = document.getElementById("progressBar");
+  const questionText = document.getElementById("questionText");
+  const optionsList = document.getElementById("optionsList");
+  const nextBtn = document.getElementById("nextBtn");
+  const quitBtn = document.getElementById("quitBtn");
+  const backBtn = document.getElementById("backBtn");
+  const retryBtn = document.getElementById("retryBtn");
+  const reviewList = document.getElementById("reviewList");
+  const scorePct = document.getElementById("scorePct");
+  const scoreLabel = document.getElementById("scoreLabel");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultMsg = document.getElementById("resultMsg");
+  const historyBox = document.getElementById("historyBox");
+
+  /* ============================================================
+     UTILITIES
+  ============================================================ */
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getHistory() {
+    return JSON.parse(localStorage.getItem("quizHistory") || "[]");
+  }
+  function saveHistory(entry) {
+    const h = getHistory();
+    h.unshift(entry);
+    localStorage.setItem("quizHistory", JSON.stringify(h.slice(0, 10)));
+  }
+  function renderHistory() {
+    const h = getHistory();
+    if (!h.length) { historyBox.innerHTML = ""; return; }
+    let html = "<h3>📊 Recent attempts</h3><ul>";
+    h.forEach((e) => {
+      html += `<li><span>${LANG_LABELS[e.lang]} — ${e.score}/${e.total}</span>
+               <span>${e.date}</span></li>`;
+    });
+    html += "</ul>";
+    historyBox.innerHTML = html;
+  }
+
+  /* ============================================================
+     START QUIZ
+  ============================================================ */
+  function startQuiz(lang) {
+    currentLang = lang;
+    questions = shuffle(QUESTION_BANK[lang]).slice(0, QUIZ_SIZE);
+    currentIndex = 0;
+    answers = new Array(questions.length).fill(null);
+
+    langPicker.classList.add("hidden");
+    resultScreen.classList.add("hidden");
+    quizScreen.classList.remove("hidden");
+
+    qLang.textContent = LANG_LABELS[lang];
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    selectedOption = null;
+    const q = questions[currentIndex];
+
+    qCounter.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+    progressBar.style.width = `${(currentIndex / questions.length) * 100}%`;
+    questionText.textContent = q.q;
+    optionsList.innerHTML = "";
+
+    q.options.forEach((opt, idx) => {
+      const li = document.createElement("li");
+      li.textContent = opt;
+      li.dataset.idx = idx;
+      li.addEventListener("click", () => selectOption(idx));
+      optionsList.appendChild(li);
+    });
+
+    nextBtn.disabled = true;
+    nextBtn.textContent = currentIndex === questions.length - 1 ? "Finish" : "Next";
+  }
+
+  function selectOption(idx) {
+    if (selectedOption !== null) return; // lock after first pick
+    selectedOption = idx;
+    answers[currentIndex] = idx;
+
+    const items = optionsList.querySelectorAll("li");
+    items.forEach((li) => {
+      li.classList.add("disabled");
+      const i = +li.dataset.idx;
+      if (i === questions[currentIndex].answer) li.classList.add("correct");
+      else if (i === idx) li.classList.add("wrong");
+    });
+
+    nextBtn.disabled = false;
+  }
+
+  nextBtn.addEventListener("click", () => {
+    if (currentIndex < questions.length - 1) {
+      currentIndex++;
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  });
+
+  quitBtn.addEventListener("click", () => {
+    if (confirm("Quit the quiz? Progress will be lost.")) {
+      quizScreen.classList.add("hidden");
+      langPicker.classList.remove("hidden");
+      renderHistory();
+    }
+  });
+
+  /* ============================================================
+     FINISH & RESULT
+  ============================================================ */
+  function finishQuiz() {
+    quizScreen.classList.add("hidden");
+    resultScreen.classList.remove("hidden");
+
+    let score = 0;
+    questions.forEach((q, i) => {
+      if (answers[i] === q.answer) score++;
+    });
+
+    const total = questions.length;
+    const pct = Math.round((score / total) * 100);
+
+    scorePct.textContent = pct + "%";
+    scoreLabel.textContent = `${score} / ${total}`;
+
+    // Score circle conic gradient
+    const circle = document.querySelector(".score-circle");
+    circle.style.background =
+      `conic-gradient(#667eea ${pct}%, #e6e9ff ${pct}%)`;
+
+    // Title + msg
+    if (pct === 100) { resultTitle.textContent = "🏆 Perfect!"; resultMsg.textContent = "Flawless — you're a master!"; }
+    else if (pct >= 80) { resultTitle.textContent = "🎉 Great job!"; resultMsg.textContent = "You really know your stuff."; }
+    else if (pct >= 50) { resultTitle.textContent = "👍 Not bad!"; resultMsg.textContent = "A little more practice and you'll ace it."; }
+    else { resultTitle.textContent = "📚 Keep learning!"; resultMsg.textContent = "Review the answers below and try again."; }
+
+    // Review list
+    reviewList.innerHTML = "";
+    questions.forEach((q, i) => {
+      const userAns = answers[i];
+      const isCorrect = userAns === q.answer;
+      const li = document.createElement("li");
+      li.className = isCorrect ? "ok" : "bad";
+      li.innerHTML = `<strong>${i + 1}. ${q.q}</strong>
+        ${isCorrect
+          ? `<span class="ans">✔ ${q.options[q.answer]}</span>`
+          : `<span class="your">✘ Your answer: ${userAns !== null ? q.options[userAns] : "—"}</span>
+             <br><span class="ans">✔ Correct: ${q.options[q.answer]}</span>`}`;
+      reviewList.appendChild(li);
+    });
+
+    // Save history
+    saveHistory({
+      lang: currentLang,
+      score,
+      total,
+      date: new Date().toLocaleDateString()
+    });
+  }
+
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => startQuiz(btn.dataset.lang));
+  });
+
+  backBtn.addEventListener("click", () => {
+    resultScreen.classList.add("hidden");
+    langPicker.classList.remove("hidden");
+    renderHistory();
+  });
+
+  retryBtn.addEventListener("click", () => {
+    resultScreen.classList.add("hidden");
+    startQuiz(currentLang);
+  });
+
+  /* ============================================================
+     INIT
+  ============================================================ */
+  renderHistory();
+</script>
+</body>
+</html>
